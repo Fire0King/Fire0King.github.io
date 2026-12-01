@@ -577,8 +577,9 @@ async function control(action: string, minutes?: number): Promise<void> {
 		}
 		if (action === "toggleGifts") {
 			ctlMsg = ignoreGifts ? "已切到纯倒计时：礼物不再加时" : "已恢复礼物加时";
-		} else if (action === "start") ctlMsg = "已重新开局";
-		else if (action === "pause") ctlMsg = "已暂停";
+		} else if (action === "start") {
+			ctlMsg = `已重新开局：${Number(initialMinutes) || 0} 分钟（已存盘）`;
+		} else if (action === "pause") ctlMsg = "已暂停";
 		else if (action === "resume") ctlMsg = "已继续";
 		else ctlMsg = `已${action === "add" ? "加" : "减"} ${minutes ?? 0} 分钟`;
 	} catch (err) {
@@ -871,7 +872,7 @@ function downloadConfig(): void {
 					「重新开局」会用下面设置的「开局时长」。
 				</p>
 				<div class="ctl-grid">
-					<button type="button" class="primary" onclick={() => control("start")} disabled={ctlBusy}>
+					<button type="button" class="primary" onclick={() => control("start", Number(initialMinutes) || 0)} disabled={ctlBusy}>
 						重新开局（{initialMinutes} 分钟）
 					</button>
 					{#if runtime?.paused}

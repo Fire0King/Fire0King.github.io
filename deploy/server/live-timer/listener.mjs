@@ -270,6 +270,9 @@ async function main() {
 					data.guardType ?? data.guardLevel ?? data.guard_level ?? 0,
 				num: data.num ?? 1,
 				price: data.price ?? 0,
+				// B 站会把同一次上舰推两遍，带上这两个时间戳让计时器去重
+				startTime: data.startTime ?? data.start_time ?? 0,
+				endTime: data.endTime ?? data.end_time ?? 0,
 			});
 		});
 

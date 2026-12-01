@@ -2969,6 +2969,24 @@ async function main() {
 				} else if (kind === "guard") {
 					const level = Number(payload.guardLevel ?? payload.guard_level ?? 0);
 					const guardName = guardLevelName(level);
+					// B 站会把同一次上舰推两遍（GUARD_BUY 重复投递），
+					// 不去重就会加两次时长。礼物走 handleGift 里的签名去重，
+					// 大航海这里单独去重：优先用 start/end 时间做签名。
+					const guardSig = [
+						"guard",
+						Number(payload.uid) || 0,
+						level,
+						Number(payload.num) || 1,
+						payload.startTime ?? payload.start_time ?? "",
+						payload.endTime ?? payload.end_time ?? "",
+					].join(":");
+					if (state.seenRecently(guardSig)) {
+						log(
+							`🔍 大航海重复推送，跳过：${payload.uname ?? "?"} ${guardName}`,
+						);
+						jsonPlain(res, 200, { ok: true, duplicate: true });
+						return;
+					}
 					if (config.ignoreGifts) {
 						log(
 							`🔍 纯倒计时模式，忽略大航海：${payload.uname ?? "?"} ${guardName}`,
@@ -3100,10 +3118,19 @@ async function main() {
 			}
 			const minutes = numberFrom(payload.minutes);
 			switch (payload.action) {
-				case "start":
+				case "start": {
+					// 允许带 minutes：配置页的「重新开局」用表单里的值，不必先保存
+					const mins = Math.round(numberFrom(payload.minutes));
+					if (mins > 0) {
+						config.initialMinutes = Math.min(1440, Math.max(1, mins));
+						await persistConfig();
+						log(`▶️ 手动开局（${config.initialMinutes} 分钟，已存盘）`);
+					} else {
+						log("▶️ 手动开局");
+					}
 					state.start();
-					log("▶️ 手动开局");
 					break;
+				}
 				case "pause":
 					state.pause();
 					log("⏸️ 手动暂停");
