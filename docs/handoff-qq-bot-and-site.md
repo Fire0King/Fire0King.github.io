@@ -101,7 +101,9 @@ lang: zh_CN
 /opt/live-timer-listener/listener.mjs
 ```
 
-⚠️ 服务器上的 `site-pull.timer` 是 **10 分钟**（仓库写的是 2 分钟，被改过，drop-in 已丢失）。恢复：
+ℹ️ `site-pull.timer` 的实际间隔由 **drop-in** 决定：基础 unit 里写的是 `OnUnitActiveSec=10min`，
+但 `/etc/systemd/system/site-pull.timer.d/10-interval.conf` 覆盖成 **2 分钟**（2026-12-06 复核：在且生效）。
+若哪天 drop-in 丢了（`systemctl cat site-pull.timer` 只剩 10min），用下面命令重建：
 
 ```bash
 mkdir -p /etc/systemd/system/site-pull.timer.d
@@ -109,6 +111,10 @@ printf '[Timer]\nOnBootSec=2min\nOnUnitActiveSec=2min\nRandomizedDelaySec=15\nAc
   > /etc/systemd/system/site-pull.timer.d/10-interval.conf
 systemctl daemon-reload && systemctl restart site-pull.timer
 ```
+
+ℹ️ 拉取失败是**偶发且能自愈**的：2026-12-06 16:47 复核时，近 1 小时有 12 次成功同步、13 次 `curl: (28)` 超时，
+但站点最终与远端 `site-dist` 完全一致（`current-sha` 相同、首页 `Last-Modified` 就是构建时间）。
+同一时刻实测 codeload 下载 8.7 MB 仅 1.5 秒（5.7 MB/s）——说明超时是链路抖动，不是脚本问题。
 
 ---
 
@@ -364,7 +370,8 @@ command -v iftop >/dev/null || echo "装 iftop/nload 再看"   # 【需确认是
 | --- | --- | --- |
 | web 根被整体覆盖 | 自己写的文件突然消失 | 铁律 1；`live-timer` 因每秒重写才"幸存" |
 | GitHub → 服务器抖动 | 部署滞后数小时，`site-pull` 大量 `curl: (28)` | `SITE_FORCE=1 /usr/local/bin/site-pull.sh` 强拉 |
-| 拉取间隔被改 | timer 是 10 分钟（仓库写 2 分钟） | 见 §3 的 drop-in |
+| 拉取偶发超时 | 日志里 `curl: (28)`，但下一轮会补上 | 多数能自愈；持续失败才手动 `SITE_FORCE=1 site-pull.sh` |
+| 拉取间隔被改 | 只剩基础 unit 的 10 分钟 | 见 §3 的 drop-in |
 | `sh` 是 dash | `read -s: Illegal option` | 用 `bash -c` |
 | B 站接口 403 | 匿名请求被拒 | 带 `User-Agent` + `Referer`，**不带 Origin** |
 | B 站 `live_time` 是北京时间裸串 | 不加处理差 8 小时（直播记到第二天、时长 0） | 参考 `scripts/live-data/collect.mjs` 的 `parsePlatformTime` |
