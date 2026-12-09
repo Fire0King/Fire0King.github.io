@@ -968,6 +968,18 @@ rsync -a --delete /var/lib/site-pull/releases/<要回滚的提交号>/ /var/www/
 
 ## 8. 排错
 
+> **真实踩坑案例（2026-12）**：`music.myqian-bao.top` 的 nginx 配置里写了 `proxy_pass https://api.iconify.design;`（字面域名）。certbot 半夜续期时停掉 nginx，重启时这个域名 DNS 没解析出来，`nginx -t` 直接失败 → **整个 nginx 起不来，所有站点一起下线，挂了 38 小时才被发现**。
+>
+> **规则**：`proxy_pass` 里不要写死外部域名。要么写 IP，要么用变量 + `resolver`（变量才会在请求时解析）：
+>
+> ```nginx
+> resolver 223.5.5.5 119.29.29.29 valid=300s ipv6=off;
+> set $upstream api.iconify.design;
+> proxy_pass https://$upstream;
+> ```
+>
+> 另外配一个**站点自愈看门狗**，别让「nginx 没起来」这件事静默几小时：`deploy/server/site-health/`（`sudo bash deploy/server/site-health/install-site-health.sh`）。它每 2 分钟自检一次，挂了自动重启 nginx；配置本身有错时改为推手机告警（ntfy，零注册）。
+
 | 现象 | 排查方向 |
 | --- | --- |
 | 打开是 **"Welcome to nginx!"** | 请求被 nginx 自带默认站点接走了。自查三步：① `grep -rln "myqian-bao.top" /etc/nginx/` 看你的配置文件在哪、`nginx -T \| grep -nE "server_name\|root "` 看**你的块里 `root` 是否指向上传目录**（很多人是 `/var/www/html`，那是欢迎页目录）；② 用 IP 访问时 `server_name` 里必须写进服务器 IP（只有域名匹配不上就落到 `default_server`）；③ 改完必须 `nginx -t && systemctl reload nginx` |

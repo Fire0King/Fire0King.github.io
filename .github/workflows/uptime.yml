@@ -1,0 +1,73 @@
+name: Site uptime
+
+# 外部可用性监控：每 10 分钟从 GitHub 的机器访问一次站点。
+# 挂了就开 issue 并 @ 你（会有邮件通知），恢复后自动评论并关掉 issue。
+# 这是「服务器整个连不上」时唯一能发现你的手段 —— 服务器自己的看门狗
+# （deploy/server/site-health）只能处理 nginx 挂掉这类「机器还活着」的情况。
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: uptime-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE: https://myqian-bao.top/
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+    steps:
+      - name: 探测站点
+        id: probe
+        run: |
+          code="000"
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -m 15 -w '%{http_code}' "$SITE" || echo 000)
+            echo "第 $i 次：HTTP $code"
+            if [ "$code" = "200" ] || [ "$code" = "301" ] || [ "$code" = "302" ]; then
+              break
+            fi
+            sleep 10
+          done
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+      - name: 挂了 → 开 issue 提醒
+        if: steps.probe.outputs.code != '200' && steps.probe.outputs.code != '301' && steps.probe.outputs.code != '302'
+        run: |
+          code="${{ steps.probe.outputs.code }}"
+          # label 可能还不存在，先确保它在（幂等）
+          gh label create uptime --repo "$REPO" --color FBCA04 --description "站点可用性监控" 2>/dev/null || true
+          open=$(gh issue list --repo "$REPO" --label uptime --state open --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            echo "已有未关闭的监控 issue #$open，不重复开"
+            gh issue comment "$open" --repo "$REPO" --body "仍然不可用：HTTP $code（$(date -u '+%F %T UTC')）" || true
+          else
+            gh issue create --repo "$REPO" \
+              --title "🚨 站点疑似宕机（HTTP $code）" \
+              --label uptime \
+              --assignee "$OWNER" \
+              --body "$(printf '探测地址：%s\n返回状态：HTTP %s\n时间：%s\n\n排查顺序：\n1. `ssh` 上去看 `systemctl is-active nginx`\n2. `sudo /usr/local/bin/site-health.sh` 手动跑一次自愈\n3. `sudo nginx -t` 看配置，`tail -50 /var/log/nginx/error.log`\n4. 阿里云控制台看实例/安全组是否正常\n\n恢复后本 issue 会自动关闭。' "$SITE" "$code" "$(date -u '+%F %T UTC')")" || echo "开 issue 失败（可能 label 不存在）"
+          fi
+          exit 1
+
+      - name: 恢复了 → 关掉 issue
+        if: steps.probe.outputs.code == '200' || steps.probe.outputs.code == '301' || steps.probe.outputs.code == '302'
+        run: |
+          open=$(gh issue list --repo "$REPO" --label uptime --state open --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --repo "$REPO" --body "✅ 已恢复：HTTP ${{ steps.probe.outputs.code }}（$(date -u '+%F %T UTC')）"
+            gh issue close "$open" --repo "$REPO" --reason completed
+          else
+            echo "站点正常，没有待关闭的 issue"
+          fi

@@ -1,0 +1,11 @@
+[Unit]
+Description=Run site health check every 2 minutes
+
+[Timer]
+OnBootSec=60
+OnUnitActiveSec=120
+AccuracySec=10s
+Persistent=true
+
+[Install]
+WantedBy=timers.target
