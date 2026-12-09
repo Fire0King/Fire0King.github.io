@@ -64,7 +64,7 @@ jobs:
       - name: 恢复了 → 关掉 issue
         if: steps.probe.outputs.code == '200' || steps.probe.outputs.code == '301' || steps.probe.outputs.code == '302'
         run: |
-          open=$(gh issue list --repo "$REPO" --label uptime --state open --json number --jq '.[0].number // empty')
+          open=$(gh issue list --repo "$REPO" --label uptime --state open --json number --jq '.[0].number // empty' 2>/dev/null || true)
           if [ -n "$open" ]; then
             gh issue comment "$open" --repo "$REPO" --body "✅ 已恢复：HTTP ${{ steps.probe.outputs.code }}（$(date -u '+%F %T UTC')）"
             gh issue close "$open" --repo "$REPO" --reason completed
