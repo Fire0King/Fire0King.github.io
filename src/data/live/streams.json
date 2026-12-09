@@ -1,9 +1,19 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-07T22:49:21+08:00",
+  "updatedAt": "2026-12-09T21:12:41+08:00",
   "timezone": "Asia/Shanghai",
   "intervalMinutes": 10,
-  "active": {},
+  "active": {
+    "bilibili": {
+      "platform": "bilibili",
+      "title": "星布谷地启动，今天原皮",
+      "start": "2026-12-09T21:12:41+08:00",
+      "titleUpdatedAt": "2026-12-09T21:12:41+08:00",
+      "url": "https://live.bilibili.com/1750753391",
+      "roomId": "1750753391",
+      "cover": "https://i0.hdslb.com/bfs/live/new_room_cover/d54fb48688667858afbb93566007f4e6dfe0a0ee.jpg"
+    }
+  },
   "records": [
     {
       "id": "bilibili-2026-09-30T19:42:42+08:00",
