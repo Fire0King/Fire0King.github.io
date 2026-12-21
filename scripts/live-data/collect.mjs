@@ -375,6 +375,9 @@ async function collectDouyin(client, config) {
 	let attempts = 0;
 	let failures = 0;
 	let lastError = "";
+	// 主页接口是否成功。它是"是否在直播"的主来源：Cookie 失效时它先失败，
+	// 此时不能单凭直播间状态判在播（会导致"没开播却出现 10 分钟空标题记录"）。
+	let profileOk = false;
 
 	// 1) 用户主页：粉丝数 + 是否在直播
 	if (config.secUid) {
@@ -394,6 +397,7 @@ async function collectDouyin(client, config) {
 			result.name = deepFind(payload, ["nickname", "name"]);
 			const liveStatus = toNumber(deepFind(payload, ["live_status"]), 0);
 			if (liveStatus === 1) result.live = true;
+			profileOk = true;
 			result.roomId = deepFind(payload, ["room_id_str", "room_id"]);
 			result.cover = deepFind(payload, ["cover"]);
 		} catch (error) {
@@ -419,9 +423,16 @@ async function collectDouyin(client, config) {
 			// status: 2=直播中，4=已结束
 			const status = toNumber(deepFind(payload, ["status"]), 0);
 			const roomStatus = toNumber(deepFind(payload, ["room_status"]), 0);
-			if (status === 2 || roomStatus === 2) result.live = true;
-			if (status === 4 || roomStatus === 4) result.live = false;
-			result.title = deepFind(payload, ["title"]) || result.title;
+			const roomTitle = deepFind(payload, ["title"]) || "";
+			const roomLive = status === 2 || roomStatus === 2;
+			const roomOffline = status === 4 || roomStatus === 4;
+			// 主页接口失败（常见于抖音 Cookie 失效）时，单凭房间状态判在播会误报，
+			// 所以必须同时拿到非空标题才认 —— 见 2026-12-21 的空标题 10 分钟假记录。
+			if (roomLive && (profileOk || String(roomTitle).trim() !== "")) {
+				result.live = true;
+			}
+			if (roomOffline) result.live = false;
+			result.title = roomTitle || result.title;
 			result.cover = deepFind(payload, ["cover"]) || result.cover;
 		} catch (error) {
 			failures += 1;
