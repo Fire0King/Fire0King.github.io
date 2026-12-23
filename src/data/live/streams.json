@@ -1,19 +1,9 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T20:57:26+08:00",
+  "updatedAt": "2026-12-23T22:10:05+08:00",
   "timezone": "Asia/Shanghai",
   "intervalMinutes": 10,
-  "active": {
-    "bilibili": {
-      "platform": "bilibili",
-      "title": "最区之人",
-      "start": "2026-12-23T20:57:26+08:00",
-      "titleUpdatedAt": "2026-12-23T20:57:26+08:00",
-      "url": "https://live.bilibili.com/1750753391",
-      "roomId": "1750753391",
-      "cover": "https://i0.hdslb.com/bfs/live/new_room_cover/d54fb48688667858afbb93566007f4e6dfe0a0ee.jpg"
-    }
-  },
+  "active": {},
   "records": [
     {
       "id": "bilibili-2026-09-30T19:42:42+08:00",
@@ -864,6 +854,18 @@
           "https://p3-webcast-sign.douyinpic.com/image-cut-tos-priv/6679b0129097ef6eb51a5703e4a50cbc~tplv-qz53dukwul-common-resize:0:0.image?biz_tag=app_6383_webcast&from=webcast.room.pack&l=20261223201555A837B1B26961D0C1FA80&lk3s=39e7556e&s=enter_room&sc=webcast_cover&x-expires=1800620156&x-signature=VclDJD8IX11X35soXL2PnAt8rBI%3D"
         ]
       }
+    },
+    {
+      "id": "bilibili-2026-12-23T20:57:26+08:00",
+      "platform": "bilibili",
+      "title": "最区之人",
+      "date": "2026-12-23",
+      "start": "2026-12-23T20:57:26+08:00",
+      "end": "2026-12-23T22:10:05+08:00",
+      "durationSeconds": 4360,
+      "url": "https://live.bilibili.com/1750753391",
+      "roomId": "1750753391",
+      "cover": "https://i0.hdslb.com/bfs/live/new_room_cover/d54fb48688667858afbb93566007f4e6dfe0a0ee.jpg"
     }
   ]
 }
